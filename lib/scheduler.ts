@@ -69,17 +69,22 @@ function splitRangeEvenly(
   baseLabel?: string
 ): RawChunk[] {
   const duration = endSeconds - startSeconds;
-  if (duration <= targetSeconds * OVERFLOW_TOLERANCE) {
+  const maxAllowed = Math.floor(targetSeconds * OVERFLOW_TOLERANCE);
+  if (duration <= maxAllowed) {
     return [{ startSeconds, endSeconds, chapterLabel: baseLabel }];
   }
 
-  const chunkCount = Math.max(2, Math.round(duration / targetSeconds));
-  const chunkLength = Math.floor(duration / chunkCount);
+  const chunkCount = Math.max(2, Math.ceil(duration / maxAllowed));
+  const baseLength = Math.floor(duration / chunkCount);
+  const remainder = duration % chunkCount;
   const chunks: RawChunk[] = [];
 
+  let cursor = startSeconds;
   for (let i = 0; i < chunkCount; i++) {
-    const start = startSeconds + i * chunkLength;
-    const end = i === chunkCount - 1 ? endSeconds : start + chunkLength;
+    const length = baseLength + (i < remainder ? 1 : 0);
+    const start = cursor;
+    const end = i === chunkCount - 1 ? endSeconds : start + length;
+    cursor = end;
     chunks.push({
       startSeconds: start,
       endSeconds: end,
